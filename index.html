@@ -1,0 +1,839 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Аудит звонков КЦ: от выборки в Excel к 100% контролю</title>
+    <style>
+        :root {
+            --primary: #0f2b46; /* Dark Blue */
+            --accent: #ff7e39; /* Orange */
+            --bg-light: #f8f9fa;
+            --text-dark: #333333;
+            --text-light: #ffffff;
+            --border: #e0e0e0;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            color: var(--text-dark);
+            line-height: 1.6;
+            background-color: #fff;
+        }
+
+        /* Navigation */
+        nav {
+            background-color: var(--primary);
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            padding: 1rem 0;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .nav-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            color: var(--text-light);
+            font-weight: bold;
+            font-size: 1.2rem;
+            text-decoration: none;
+        }
+
+        .menu {
+            display: flex;
+            gap: 20px;
+        }
+
+        .menu a {
+            color: rgba(255,255,255,0.8);
+            text-decoration: none;
+            font-size: 0.9rem;
+            transition: color 0.3s;
+        }
+
+        .menu a:hover {
+            color: var(--accent);
+        }
+
+        @media (max-width: 768px) {
+            .menu {
+                display: none; /* Simple mobile hide for single file simplicity */
+            }
+            .nav-container {
+                justify-content: center;
+            }
+        }
+
+        /* Layout Utilities */
+        .container {
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 60px 20px;
+        }
+
+        h1, h2, h3 {
+            color: var(--primary);
+            margin-bottom: 1rem;
+        }
+
+        h2 {
+            font-size: 2rem;
+            text-align: center;
+            margin-bottom: 40px;
+            position: relative;
+        }
+
+        h2::after {
+            content: '';
+            display: block;
+            width: 60px;
+            height: 4px;
+            background: var(--accent);
+            margin: 10px auto 0;
+        }
+
+        section {
+            border-bottom: 1px solid var(--border);
+        }
+
+        /* Hero Section */
+        #hero {
+            background: linear-gradient(135deg, var(--primary) 0%, #1a4263 100%);
+            color: var(--text-light);
+            padding: 80px 20px;
+            text-align: center;
+        }
+
+        #hero h1 {
+            color: var(--text-light);
+            font-size: 2.5rem;
+            margin-bottom: 40px;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 30px;
+            margin-top: 40px;
+        }
+
+        .stat-card {
+            background: rgba(255,255,255,0.1);
+            padding: 30px;
+            border-radius: 8px;
+            backdrop-filter: blur(5px);
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+
+        .stat-number {
+            font-size: 2.5rem;
+            font-weight: bold;
+            color: var(--accent);
+            display: block;
+            margin-bottom: 10px;
+        }
+
+        /* Comparison Section */
+        .comparison-wrapper {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 40px;
+        }
+
+        @media (max-width: 768px) {
+            .comparison-wrapper {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .col-header {
+            font-size: 1.5rem;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid var(--border);
+        }
+
+        .list-item {
+            margin-bottom: 15px;
+            padding-left: 25px;
+            position: relative;
+        }
+
+        .pros .list-item::before {
+            content: '✓';
+            color: green;
+            position: absolute;
+            left: 0;
+            font-weight: bold;
+        }
+
+        .cons .list-item::before {
+            content: '✕';
+            color: red;
+            position: absolute;
+            left: 0;
+            font-weight: bold;
+        }
+
+        /* Solutions Grid */
+        .solutions-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 20px;
+        }
+
+        .solution-card {
+            background: var(--bg-light);
+            padding: 25px;
+            border-radius: 8px;
+            border-left: 4px solid var(--accent);
+            transition: transform 0.2s;
+        }
+
+        .solution-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        .solution-type {
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #666;
+            margin-bottom: 10px;
+        }
+
+        .solution-examples {
+            font-weight: bold;
+            color: var(--primary);
+        }
+
+        /* Table */
+        .table-responsive {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 20px;
+        }
+
+        th, td {
+            padding: 15px;
+            text-align: left;
+            border-bottom: 1px solid var(--border);
+        }
+
+        th {
+            background-color: var(--bg-light);
+            color: var(--primary);
+            font-weight: 600;
+        }
+
+        .disclaimer {
+            background-color: #fff3cd;
+            color: #856404;
+            padding: 15px;
+            border-radius: 4px;
+            font-size: 0.9rem;
+            text-align: center;
+            border: 1px solid #ffeeba;
+        }
+
+        /* Calculator */
+        .calc-wrapper {
+            background: var(--bg-light);
+            padding: 40px;
+            border-radius: 12px;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        .input-group {
+            margin-bottom: 20px;
+        }
+
+        .input-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+        }
+
+        .input-group input {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            font-size: 1rem;
+        }
+
+        .calc-result {
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 2px solid var(--border);
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        .result-box {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            text-align: center;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+
+        .result-value {
+            font-size: 1.8rem;
+            font-weight: bold;
+            color: var(--primary);
+        }
+
+        .result-label {
+            font-size: 0.9rem;
+            color: #666;
+        }
+
+        .savings-highlight {
+            color: green;
+        }
+
+        /* Timeline */
+        .timeline {
+            position: relative;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        .timeline::after {
+            content: '';
+            position: absolute;
+            width: 4px;
+            background-color: var(--accent);
+            top: 0;
+            bottom: 0;
+            left: 50%;
+            margin-left: -2px;
+        }
+
+        .timeline-item {
+            padding: 10px 40px;
+            position: relative;
+            background-color: inherit;
+            width: 50%;
+        }
+
+        .timeline-item::after {
+            content: '';
+            position: absolute;
+            width: 20px;
+            height: 20px;
+            right: -10px;
+            background-color: white;
+            border: 4px solid var(--accent);
+            top: 15px;
+            border-radius: 50%;
+            z-index: 1;
+        }
+
+        .left {
+            left: 0;
+        }
+
+        .right {
+            left: 50%;
+        }
+
+        .right::after {
+            left: -10px;
+        }
+
+        .content {
+            padding: 20px;
+            background-color: white;
+            position: relative;
+            border-radius: 6px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            border: 1px solid var(--border);
+        }
+
+        @media screen and (max-width: 600px) {
+            .timeline::after {
+                left: 31px;
+            }
+            .timeline-item {
+                width: 100%;
+                padding-left: 70px;
+                padding-right: 25px;
+            }
+            .timeline-item::after {
+                left: 21px;
+            }
+            .right {
+                left: 0%;
+            }
+        }
+
+        /* Tabs */
+        .tabs {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 20px;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .tab-btn {
+            padding: 10px 20px;
+            background: var(--bg-light);
+            border: none;
+            cursor: pointer;
+            font-weight: 600;
+            border-radius: 20px;
+            transition: all 0.3s;
+        }
+
+        .tab-btn.active {
+            background: var(--primary);
+            color: white;
+        }
+
+        .tab-content {
+            display: none;
+            background: white;
+            padding: 30px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            animation: fadeIn 0.5s;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        /* Footer */
+        footer {
+            background-color: var(--primary);
+            color: rgba(255,255,255,0.7);
+            padding: 40px 20px;
+            text-align: center;
+            font-size: 0.9rem;
+        }
+
+        .footer-badge {
+            display: inline-block;
+            margin-top: 20px;
+            padding: 10px 20px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 4px;
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+
+        /* Metrics Grid */
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 20px;
+        }
+        
+        .metric-item {
+            text-align: center;
+            padding: 20px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+        }
+        
+        .metric-icon {
+            font-size: 2rem;
+            margin-bottom: 10px;
+            display: block;
+        }
+
+    </style>
+</head>
+<body>
+
+<nav>
+    <div class="nav-container">
+        <a href="#" class="logo">КЦ Аудит 2026</a>
+        <div class="menu">
+            <a href="#problem">Проблема</a>
+            <a href="#solutions">Решения</a>
+            <a href="#calculator">Калькулятор</a>
+            <a href="#compliance">152-ФЗ</a>
+            <a href="#plan">План 90 дней</a>
+        </div>
+    </div>
+</nav>
+
+<section id="hero">
+    <div class="container">
+        <h1>Аудит звонков КЦ: от выборки в Excel к 100% контролю</h1>
+        <p style="font-size: 1.2rem; opacity: 0.9;">Стратегия внедрения автоматизированного контроля качества для контакт-центра на 60 операторов.</p>
+        
+        <div class="stats-grid">
+            <div class="stat-card">
+                <span class="stat-number">1–5%</span>
+                <span>Покрытие ручного аудита сейчас</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-number">3–5</span>
+                <span>Звонков проверяется на оператора/мес</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-number">400k ₽</span>
+                <span>ФОТ 4-х штатных аудиторов/мес</span>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section id="problem">
+    <div class="container">
+        <h2>Ручная прослушка: Честный взгляд</h2>
+        <div class="comparison-wrapper">
+            <div class="pros">
+                <div class="col-header">Что даёт (Плюсы)</div>
+                <div class="list-item">Глубокий контекстный анализ сложных диалогов</div>
+                <div class="list-item">Возможность точечного обучения на примерах</div>
+                <div class="list-item">Субъективная оценка эмпатии и тональности</div>
+                <div class="list-item">Низкий порог входа (нужны только наушники)</div>
+            </div>
+            <div class="cons">
+                <div class="col-header">Чего не даёт (Минусы)</div>
+                <div class="list-item">Статистическая погрешность (проверяем менее 5%)</div>
+                <div class="list-item">Человеческий фактор и усталость аудитора</div>
+                <div class="list-item">Высокая стоимость (ФОТ + налоги + рабочее место)</div>
+                <div class="list-item">Задержка обратной связи (оператор узнает об ошибке через дни)</div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section id="solutions" style="background-color: var(--bg-light);">
+    <div class="container">
+        <h2>Классы решений в РФ</h2>
+        <div class="solutions-grid">
+            <div class="solution-card">
+                <div class="solution-type">Модули телефонии</div>
+                <div class="solution-examples">Mango Office, UIS, Calltouch Predict</div>
+                <p style="margin-top:10px; font-size: 0.9rem;">Встроены в вашу АТС. Быстрый старт, но ограниченный функционал аналитики.</p>
+            </div>
+            <div class="solution-card">
+                <div class="solution-type">SaaS Речевая аналитика</div>
+                <div class="solution-examples">imot.io, SalesAI, Цифровой РОП, Deeray</div>
+                <p style="margin-top:10px; font-size: 0.9rem;">Готовые кабинеты с дашбордами. Оплата за минуты/операторов. Минимум разработки.</p>
+            </div>
+            <div class="solution-card">
+                <div class="solution-type">Платформы для разработчиков</div>
+                <div class="solution-examples">Yandex SpeechSense, SaluteSpeech</div>
+                <p style="margin-top:10px; font-size: 0.9rem;">API движки. Требуют своей команды разработки для интеграции и создания интерфейса.</p>
+            </div>
+            <div class="solution-card">
+                <div class="solution-type">AI-агенты</div>
+                <div class="solution-examples">Голосовые роботы и подсказки оператору</div>
+                <p style="margin-top:10px; font-size: 0.9rem;">Не только анализ, но и генерация ответов или помощь оператору в реальном времени.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section id="vendors">
+    <div class="container">
+        <h2>Сравнение вендоров</h2>
+        <div class="table-responsive">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Вендор / Тип</th>
+                        <th>Модель цены</th>
+                        <th>Что уточнить при встрече</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>SaaS (SalesAI, imot)</strong></td>
+                        <td>Подписка за оператора / мин. пакет</td>
+                        <td>Точность распознавания отраслевой лексики, наличие готовых чек-листов</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Телефония (Mango, UIS)</strong></td>
+                        <td>Доп. модуль к тарифу</td>
+                        <td>Глубина аналитики (только текст или смыслы), скорость обработки записи</td>
+                    </tr>
+                    <tr>
+                        <td><strong>PaaS (Yandex, Sber)</strong></td>
+                        <td>Pay-as-you-go (за секунды/минуты)</td>
+                        <td>Стоимость кастомизации, необходимость своих серверов, SLA поддержки</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="disclaimer">
+            ⚠️ Цены — оценка из открытых источников, до получения коммерческого предложения (КП) в отчёт не ставить.
+        </div>
+    </div>
+</section>
+
+<section id="calculator" style="background-color: var(--bg-light);">
+    <div class="container">
+        <h2>Калькулятор экономики</h2>
+        <div class="calc-wrapper">
+            <div class="input-group">
+                <label>Объем звонков (минут в месяц)</label>
+                <input type="number" id="minutes" value="316800" placeholder="Например: 316800">
+                <small style="color:#666">Оценка из исследования для КЦ на 60 операторов; подставьте свои данные из телефонии</small>
+            </div>
+            <div class="input-group">
+                <label>Цена за минуту транскрибации (руб)</label>
+                <input type="number" id="costPerMin" value="1" step="0.1">
+                <small style="color:#666">Подставьте цену из коммерческого предложения вендора</small>
+            </div>
+            <div class="input-group">
+                <label>Стоимость подписки на ПО (руб/мес)</label>
+                <input type="number" id="subscription" value="0">
+            </div>
+
+            <div class="calc-result">
+                <div class="result-box">
+                    <div class="result-label">Стоимость AI-аудита (100%)</div>
+                    <div class="result-value" id="aiTotal">0 ₽</div>
+                </div>
+                <div class="result-box">
+                    <div class="result-label">Экономия vs Ручной аудит (ФОТ 400к)</div>
+                    <div class="result-value savings-highlight" id="savings">0 ₽</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section id="compliance">
+    <div class="container">
+        <h2>Безопасность и 152-ФЗ</h2>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 40px;">
+            <div>
+                <h3>8 вопросов вендору</h3>
+                <ul style="list-style-type: none;">
+                    <li style="margin-bottom: 10px;">🔹 Где физически находятся серверы? (Только РФ)</li>
+                    <li style="margin-bottom: 10px;">🔹 Есть ли третьи стороны в обработке?</li>
+                    <li style="margin-bottom: 10px;">🔹 Готовы ли подписать договор об обработке ПД?</li>
+                    <li style="margin-bottom: 10px;">🔹 Как реализовано разграничение доступа?</li>
+                    <li style="margin-bottom: 10px;">🔹 Процедура удаления данных после теста?</li>
+                    <li style="margin-bottom: 10px;">🔹 Как уведомите нас об утечке, чтобы мы успели сообщить в Роскомнадзор за 24 часа (и о расследовании за 72 часа)?</li>
+                    <li style="margin-bottom: 10px;">🔹 Наличие сертификатов ФСТЭК/ФСБ?</li>
+                    <li style="margin-bottom: 10px;">🔹 План реагирования на инциденты?</li>
+                </ul>
+            </div>
+            <div style="background: #eef2f5; padding: 20px; border-radius: 8px;">
+                <h3 style="color: #d32f2f;">Важно!</h3>
+                <p>С <strong>1 сентября 2025 года</strong> действуют новые правила (156-ФЗ, поправки в ст. 9 152-ФЗ).</p>
+                <p style="margin-top: 10px;">Согласие на обработку персональных данных оформляется <strong>отдельным документом</strong>, а не пунктом в договоре или другом документе. Согласие, «зашитое» в другой документ, после этой даты недействительно. Порядок записи и анализа звонков клиентов и операторов согласуйте с юристом.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section id="plan">
+    <div class="container">
+        <h2>План внедрения: 90 дней</h2>
+        <div class="timeline">
+            <div class="timeline-item left">
+                <div class="content">
+                    <h3>Дни 1–30: Пилот</h3>
+                    <p>Подключение 5-10 операторов. Параллельная работа с ручной оценкой. Настройка словарей и стоп-слов. Проверка качества транскрибации.</p>
+                </div>
+            </div>
+            <div class="timeline-item right">
+                <div class="content">
+                    <h3>Дни 31–60: Калибровка</h3>
+                    <p>Настройка весовых коэффициентов чек-листа. Обучение супервайзеров работе в новом интерфейсе. Интеграция с CRM (поиск карточки).</p>
+                </div>
+            </div>
+            <div class="timeline-item left">
+                <div class="content">
+                    <h3>Дни 61–90: Тираж</h3>
+                    <p>Подключение всех 60 операторов. Отключение ручного прослушивания (оставляем только арбитраж спорных моментов). Запуск авто-отчетов.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section id="metrics" style="background-color: var(--bg-light);">
+    <div class="container">
+        <h2>Ключевые метрики</h2>
+        <div class="metrics-grid">
+            <div class="metric-item">
+                <span class="metric-icon">📊</span>
+                <strong>Доля автооценённых</strong>
+                <p>Цель: 100% базы</p>
+            </div>
+            <div class="metric-item">
+                <span class="metric-icon">⭐</span>
+                <strong>Средний балл (QA)</strong>
+                <p>Динамика по неделям</p>
+            </div>
+            <div class="metric-item">
+                <span class="metric-icon">😊</span>
+                <strong>Связь с CSAT</strong>
+                <p>Корреляция оценок и отзывов</p>
+            </div>
+            <div class="metric-item">
+                <span class="metric-icon">🔎</span>
+                <strong>Типовые ошибки</strong>
+                <p>Топ-5 ошибок операторов за месяц</p>
+            </div>
+            <div class="metric-item">
+                <span class="metric-icon">🎓</span>
+                <strong>Эффект обучения</strong>
+                <p>Балл до и после тренинга</p>
+            </div>
+            <div class="metric-item">
+                <span class="metric-icon">⏱️</span>
+                <strong>AHT</strong>
+                <p>Влияние скриптов на длительность</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section id="voices">
+    <div class="container">
+        <h2>Голос участников</h2>
+        <div class="tabs">
+            <button class="tab-btn active" onclick="openTab('operators')">Операторы</button>
+            <button class="tab-btn" onclick="openTab('supervisors')">Супервайзеры</button>
+            <button class="tab-btn" onclick="openTab('clients')">Клиенты</button>
+        </div>
+
+        <div id="operators" class="tab-content active">
+            <h3>Анкета оператора</h3>
+            <ol>
+                <li>Помогает ли система видеть мои ошибки сразу?</li>
+                <li>Снизился ли уровень стресса от "тотального контроля"?</li>
+                <li>Понятны ли мне критерии автоматической оценки?</li>
+                <li>Стало ли проще готовиться к аттестации?</li>
+                <li>Хватает ли подсказок системы в сложных диалогах?</li>
+            </ol>
+        </div>
+
+        <div id="supervisors" class="tab-content">
+            <h3>Анкета супервайзера</h3>
+            <ol>
+                <li>Сколько времени экономит авто-чек-лист?</li>
+                <li>Упростился ли процесс разбора полетов?</li>
+                <li>Видите ли вы скрытые проблемы отдела через аналитику?</li>
+                <li>Объективна ли оценка системы по сравнению с вашей?</li>
+                <li>Удобно ли формировать планы обучения на основе данных?</li>
+            </ol>
+        </div>
+
+        <div id="clients" class="tab-content">
+            <h3>Отзыв клиента (NPS)</h3>
+            <ol>
+                <li>Была ли решена проблема с первого раза (FCR)?</li>
+                <li>Насколько вежливым был сотрудник?</li>
+                <li>Не перебивал ли вас оператор?</li>
+                <li>Предложили ли вам релевантный продукт?</li>
+                <li>Порекомендуете ли вы нас друзьям?</li>
+            </ol>
+        </div>
+    </div>
+</section>
+
+<footer>
+    <div class="container">
+        <h3>Источники и данные</h3>
+        <p>Материалы основаны на открытых источниках рынка речевой аналитики РФ (2025–2026): сравнения сервисов на rechka.ai, habr.com, voicee.ru, разборы 152-ФЗ на kontur.ru и garant.ru.</p>
+        <p style="margin-top:10px;">Фактчек: в исходной таблице исследования цены imot.io и SalesAI были занижены в 6–7 раз относительно их же ставок. Поэтому на сайте нет готовых цен — только калькулятор под ваше коммерческое предложение.</p>
+        <div class="footer-badge">
+            Собрано в Qwen Deep Research, проверено в ГигаЧате
+        </div>
+        <p style="margin-top: 20px; font-size: 0.8rem;">Учебный пример курса «Нейро-тренер 2026», Инесса Фирсова. Сайт сгенерирован в Qwen и проверен вручную, декабрь 2026.</p>
+    </div>
+</footer>
+
+<script>
+    // Calculator Logic
+    const minutesInput = document.getElementById('minutes');
+    const costInput = document.getElementById('costPerMin');
+    const subInput = document.getElementById('subscription');
+    const aiTotalDisplay = document.getElementById('aiTotal');
+    const savingsDisplay = document.getElementById('savings');
+    
+    const MANUAL_COST = 400000; // Fixed cost mentioned in hero
+
+    function calculate() {
+        const mins = parseFloat(minutesInput.value) || 0;
+        const cost = parseFloat(costInput.value) || 0;
+        const sub = parseFloat(subInput.value) || 0;
+
+        const totalAi = (mins * cost) + sub;
+        const savings = MANUAL_COST - totalAi;
+
+        aiTotalDisplay.innerText = Math.round(totalAi).toLocaleString('ru-RU') + ' ₽';
+        
+        if (savings > 0) {
+            savingsDisplay.innerText = '+' + Math.round(savings).toLocaleString('ru-RU') + ' ₽';
+            savingsDisplay.style.color = 'green';
+        } else {
+            savingsDisplay.innerText = Math.round(savings).toLocaleString('ru-RU') + ' ₽';
+            savingsDisplay.style.color = 'red';
+        }
+    }
+
+    [minutesInput, costInput, subInput].forEach(el => {
+        el.addEventListener('input', calculate);
+    });
+
+    // Initial calc
+    calculate();
+
+    // Tab Logic
+    function openTab(tabName) {
+        // Hide all contents
+        const contents = document.getElementsByClassName('tab-content');
+        for (let i = 0; i < contents.length; i++) {
+            contents[i].classList.remove('active');
+        }
+
+        // Deactivate all buttons
+        const buttons = document.getElementsByClassName('tab-btn');
+        for (let i = 0; i < buttons.length; i++) {
+            buttons[i].classList.remove('active');
+        }
+
+        // Show specific tab
+        document.getElementById(tabName).classList.add('active');
+        
+        // Activate button (simple logic finding by text or index would be better, but this works for click event context usually, here we rely on the clicked element being passed implicitly or just re-querying)
+        // Since I didn't pass 'this', let's fix the button highlighting:
+        const clickedBtn = Array.from(buttons).find(btn => btn.getAttribute('onclick').includes(tabName));
+        if(clickedBtn) clickedBtn.classList.add('active');
+    }
+</script>
+
+</body>
+</html>
